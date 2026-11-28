@@ -3,7 +3,8 @@
 **逃离后室（Escape the Backrooms）游戏辅助工具**
 - [English Version](https://github.com/lzsp1/ETBTool/blob/main/README.en.md)
 
-![Version](https://img.shields.io/badge/version-26.11.161-blue)
+
+![Version](https://img.shields.io/badge/version-26.11.281-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
@@ -150,9 +151,9 @@ https://raw.githubusercontent.com/lzsp1/ETBTool/refs/heads/main/version.json
 
 ```json
 {
-  "latest_version": "0.0.02",
-  "download_url": "https://github.com/lzsp1/ETBTool/releases/download/V0.0.02/ETBTool.V0.0.02.zip",
-  "mirror_url": "https://ghfast.top/https://github.com/lzsp1/ETBTool/releases/download/V0.0.02/ETBTool.V0.0.02.zip"
+  "latest_version": "26.11.281",
+  "download_url": "https://backroomsmod.xn--online-o20ki81q.top/#/tools",
+  "mirror_url": "https://ghfast.top/https://backroomsmod.xn--online-o20ki81q.top/#/tools"
 }
 ```
 

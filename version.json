@@ -1,5 +1,7 @@
 {
-  "latest_version": "26.11.161",
+
+  "latest_version": "26.11.281",
   "update_api": "https://backroomsmod.xn--online-o20ki81q.top/api/index.php?route=etb/latest",
-  "download_url": "https://backroomsmod.xn--online-o20ki81q.top/#/tools"
+  "download_url": "https://backroomsmod.xn--online-o20ki81q.top/#/tools",
+  "mirror_url": "https://backroomsmod.xn--online-o20ki81q.top/#/tools"
 }
