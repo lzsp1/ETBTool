@@ -241,7 +241,7 @@ Select one or multiple mod files (multi-select with `Ctrl+Click`), click **Pack 
 
 ## 📄 License
 
-This project is open-source under the **MIT License**.
+This project is open-source under the **Apache License 2.0**.
 
 Modification and redistribution are welcome. If you want to submit mod Chinese translation data, please submit via [Feishu Form](https://acnq9mbub8ek.feishu.cn/share/base/form/shrcnU6cBUdmrLjyKxltPlcwweg).
 

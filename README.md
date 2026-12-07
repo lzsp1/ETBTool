@@ -5,7 +5,7 @@
 
 
 ![Version](https://img.shields.io/badge/version-26.11.281-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 
@@ -275,7 +275,7 @@ MULTIPLAYER_<存档名>_<难度>.sav
 
 ## 📄 协议
 
-本项目基于 **MIT License** 开源。
+本项目基于 **Apache License 2.0** 开源。
 
 欢迎二创、分发。如需提交 Mod 中文翻译数据，请通过 [飞书问卷](https://acnq9mbub8ek.feishu.cn/share/base/form/shrcnU6cBUdmrLjyKxltPlcwweg) 提交。
 
