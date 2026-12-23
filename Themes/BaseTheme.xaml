@@ -52,14 +52,16 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentColor}"/>
-                            <Setter TargetName="bd" Property="Opacity" Value="0.9"/>
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverTintBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                            <Setter TargetName="bd" Property="Opacity" Value="0.95"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                            <Setter TargetName="bd" Property="Opacity" Value="0.65"/>
+                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -153,7 +155,15 @@
 	</Style>
 
 	<!-- ====== ListBox 默认（普通样式，用于设置页等） ====== -->
-	<Style TargetType="ListBox">
+	<Style TargetType="ScrollViewer">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style TargetType="Frame">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style TargetType="ListBox">
 		<Setter Property="Background" Value="Transparent"/>
 		<Setter Property="BorderThickness" Value="0"/>
 		<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
@@ -259,7 +269,7 @@
 	<!-- ====== Card ====== -->
 	<Style x:Key="Card" TargetType="Border">
 		<Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-		<Setter Property="CornerRadius" Value="8"/>
+		<Setter Property="CornerRadius" Value="16"/>
 		<Setter Property="Padding" Value="20"/>
 		<Setter Property="Margin" Value="0,0,0,12"/>
 		<Setter Property="BorderThickness" Value="1"/>

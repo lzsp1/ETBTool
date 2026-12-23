@@ -102,6 +102,8 @@ namespace ETBTool.ViewModels
         private string _st = "", _cu = "";
         public bool ShowLogin { get => _sl; set => Set(ref _sl, value); }
         public bool ShowRegister { get => _sr; set => Set(ref _sr, value); }
+        private bool _regAgreed;
+        public bool RegAgreed { get => _regAgreed; set => Set(ref _regAgreed, value); }
         public bool ShowBrowse { get => _sb; set => Set(ref _sb, value); }
         public bool ShowDetail { get => _sd; set => Set(ref _sd, value); }
         public bool ShowAbout { get => _sa; set => Set(ref _sa, value); }
@@ -148,7 +150,6 @@ namespace ETBTool.ViewModels
         public ICommand NextPageCmd { get; }
         public ICommand OpenDetailCmd { get; }
         public ICommand DownloadCmd { get; }
-        public ICommand DownloadDirectCmd { get; }
         public ObservableCollection<BitmapImage> DetailImages { get; } = new();
         public ICommand CancelDlCmd { get; }
         public ICommand DismissDlCmd { get; }
@@ -176,7 +177,6 @@ namespace ETBTool.ViewModels
                 if (id > 0) _ = LoadDetailAsync(id);
             });
             DownloadCmd = new AsyncRelayCommand(DownloadModAsync);
-            DownloadDirectCmd = new AsyncRelayCommand(() => OpenDirectInBrowserAsync());
             CancelDlCmd = new RelayCommand(p => { if (p is DownloadTask t) t.Cts?.Cancel(); });
             DismissDlCmd = new RelayCommand(p =>
             {
@@ -343,10 +343,11 @@ namespace ETBTool.ViewModels
             if (string.IsNullOrWhiteSpace(RegEmail) || string.IsNullOrWhiteSpace(RegCode) ||
                 string.IsNullOrWhiteSpace(RegUsername) || string.IsNullOrWhiteSpace(RegPassword))
             { StatusMessage = LanguageManager.ModRegFillAll; return; }
+            if (!RegAgreed) { StatusMessage = "请先阅读并同意《用户协议》与《隐私政策》"; return; }
             try
             {
                 var resp = await _api.PostJsonAsync<MessageResponse>("/user/register",
-                    new { email = RegEmail, code = RegCode, username = RegUsername, password = RegPassword });
+                    new { email = RegEmail, code = RegCode, username = RegUsername, password = RegPassword, agree = 1 });
                 if (resp?.Error != null) { StatusMessage = resp.Error; return; }
                 StatusMessage = LanguageManager.ModRegSuccess; ShowRegister = false; ShowLogin = true;
             }
@@ -424,34 +425,9 @@ namespace ETBTool.ViewModels
             }
         }
 
-        private async Task OpenDirectInBrowserAsync(bool skipConfirm = false)
-        {
-            if (DetailMod == null) return;
-            if (string.IsNullOrEmpty(_token)) { Toast.Show(LanguageManager.ModLoginExpired, ToastType.Error); return; }
-            if (DetailMod.IsDisabled) { Toast.Show(LanguageManager.ModDetailDisabled, ToastType.Error); return; }
-            if (string.Equals(DetailMod.StorageType, "external", StringComparison.OrdinalIgnoreCase)) { await OpenExternalStorageAsync(); return; }
-            var message = LanguageManager.IsChinese
-                ? "直链下载由存储方（123 云盘）提供文件。\n\n建议先安装 123 云盘客户端，在客户端内下载是免费的；\n若直接用浏览器下载，可能会产生流量或会员费用。\n\n是否打开浏览器？"
-                : "Direct links are served by the storage provider (123Pan).\n\nInstall the 123Pan client for free downloads;\ndownloading in a browser may incur traffic or membership fees.\n\nOpen your browser?";
-            var title = LanguageManager.IsChinese ? "直链下载" : "Direct download";
-            if (!skipConfirm && ThemedDialog.Show(Application.Current?.MainWindow, message, title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            try
-            {
-                var url = await _api.GetDownloadUrlAsync(DetailMod.Id, "direct");
-                if (string.IsNullOrWhiteSpace(url)) throw new InvalidDataException("直链接口未返回地址");
-                if (!ExternalLauncher.OpenWebsite(url)) return;
-                Toast.Show(LanguageManager.IsChinese ? "已在浏览器中打开直链下载" : "Opened in your browser", ToastType.Success);
-            }
-            catch (Exception ex)
-            {
-                Logger.Log($"直链下载失败：{ex.Message}");
-                Toast.Show(LanguageManager.IsChinese ? "直链下载失败：" + ex.Message : "Direct download failed: " + ex.Message, ToastType.Error);
-            }
-        }
+        private Task DownloadModAsync() => StartDownloadAsync();
 
-        private Task DownloadModAsync() => StartDownloadAsync(false);
-
-        private async Task StartDownloadAsync(bool direct)
+        private async Task StartDownloadAsync()
         {
             if (DetailMod == null) return;
             if (string.IsNullOrEmpty(_token)) { Toast.Show(LanguageManager.ModLoginExpired, ToastType.Error); return; }
@@ -473,7 +449,7 @@ namespace ETBTool.ViewModels
             var notice = LanguageManager.IsChinese
                 ? $"文件会先下载到临时目录：\n{tempDir}\n\n完成后你可以选择：\n\u2022 自动安装到模组文件夹\n\u2022 另存到其他位置\n\u2022 保留在临时目录"
                 : $"The file will be downloaded to:\n{tempDir}\n\nAfter that you can install it, save it elsewhere, or keep it in the temp folder.";
-            var noticeTitle = direct ? (LanguageManager.IsChinese ? "直链下载" : "Direct download") : LanguageManager.ModDetailDownload;
+            var noticeTitle = LanguageManager.ModDetailDownload;
             if (ThemedDialog.Show(Application.Current?.MainWindow, notice, noticeTitle, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
 
             var task = new DownloadTask
@@ -497,7 +473,7 @@ namespace ETBTool.ViewModels
                         capturedTask.StatusText = p.StatusText;
                     }));
 
-                var file = await _api.DownloadFileAsync(task.ModId, tempDir, prog, task.Cts!.Token, direct ? "direct" : "local");
+                var file = await _api.DownloadFileAsync(task.ModId, tempDir, prog, task.Cts!.Token, "local");
                 task.StatusText = LanguageManager.ModDlChecking;
                 task.Progress = -1;
 
@@ -530,7 +506,7 @@ namespace ETBTool.ViewModels
                 {
                     var logicMods = Path.Combine(GamePaths.ModPath, "LogicMods");
                     Directory.CreateDirectory(logicMods);
-                    ZipFile.ExtractToDirectory(file, logicMods, true);
+                    ArchiveHelper.ExtractModArchive(file, GamePaths.ModPath, logicMods, true, out var removedTxt);
                     try { File.Delete(file); } catch { }
                     task.Progress = 100;
                     task.StatusText = LanguageManager.ModDlInstalled;
@@ -575,21 +551,7 @@ namespace ETBTool.ViewModels
                 task.ShowCancel = false;
                 task.ShowDismiss = true;
                 Logger.Log($"Download: {ex.Message}");
-                if (!direct)
-                {
-                    var message = LanguageManager.IsChinese
-                        ? $"本站下载失败：{ex.Message}\n\n是否改用直链下载？\n直链由存储方（123 云盘）提供：建议安装 123 云盘客户端免费下载；\n直接用浏览器下载可能产生流量或会员费用。"
-                        : $"Site download failed: {ex.Message}\n\nUse the direct link instead?\nIt opens your default browser and downloads from the storage provider.";
-                    var title = LanguageManager.IsChinese ? "下载失败" : "Download failed";
-                    var choice = ThemedDialog.Show(Application.Current?.MainWindow, message, title, MessageBoxButton.YesNo,
-                        LanguageManager.IsChinese ? "改用直链下载" : "Use direct link",
-                        LanguageManager.IsChinese ? "取消" : "Cancel");
-                    if (choice == MessageBoxResult.Yes) await OpenDirectInBrowserAsync(true);
-                }
-                else
-                {
-                    Toast.Show(LanguageManager.ModDlNetworkError(ex.Message), ToastType.Error);
-                }
+                Toast.Show(LanguageManager.ModDlNetworkError(ex.Message), ToastType.Error);
             }
         }
 

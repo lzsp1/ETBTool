@@ -196,7 +196,7 @@ namespace ETBTool.Windows
         private static SolidColorBrush TryGetBrush(string key, string fallback)
         {
             try { var val = Application.Current?.TryFindResource(key); if (val is SolidColorBrush b) return b; } catch { }
-            return new SolidColorBrush((Color)ColorConverter.ConvertFromString(fallback));
+            return new SolidColorBrush(ColorUtil.ParseOr(fallback, Color.FromRgb(91, 141, 239)));
         }
     }
 }

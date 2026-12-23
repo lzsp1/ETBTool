@@ -5,12 +5,12 @@
 	<SolidColorBrush x:Key="AccentHoverColor" Color="#7DA4F7"/>
 	<SolidColorBrush x:Key="DangerColor"      Color="#EF5350"/>
 	<SolidColorBrush x:Key="SuccessColor"     Color="#4CAF50"/>
-	<SolidColorBrush x:Key="WarningColor"     Color="#FFC107"/>
+	<SolidColorBrush x:Key="WarningColor"     Color="#E6A23C"/>
 
 	<!-- ★ 悬浮高亮：深浅模式各一套，ThemeManager 会动态切换 -->
-	<Color x:Key="DarkHoverTintColor">#FFFFFF0D</Color>
-	<Color x:Key="LightHoverTintColor">#0000000A</Color>
-	<Color x:Key="HoverTintColor">#0000000A</Color>
+	<Color x:Key="DarkHoverTintColor">#FFFFFF</Color>
+	<Color x:Key="LightHoverTintColor">#000000</Color>
+	<Color x:Key="HoverTintColor">#000000</Color>
 
 	<!-- ★ 深色模式色值（带 Dark 前缀，ThemeManager 负责切换） -->
 	<SolidColorBrush x:Key="DarkBackground"     Color="#121212"/>
@@ -28,7 +28,7 @@
 	<SolidColorBrush x:Key="LightBackground"    Color="#FFFFFF"/>
 	<SolidColorBrush x:Key="LightSurface"       Color="#F8F8F8"/>
 	<SolidColorBrush x:Key="LightTextPrimary"   Color="#111111"/>
-	<SolidColorBrush x:Key="LightTextSecondary" Color="#666666"/>
+	<SolidColorBrush x:Key="LightTextSecondary" Color="#404040"/>
 	<SolidColorBrush x:Key="LightBorder"        Color="#E0E0E0"/>
 	<SolidColorBrush x:Key="LightButtonBg"      Color="#F2F2F2"/>
 	<SolidColorBrush x:Key="LightButtonHover"   Color="#E8E8E8"/>
@@ -40,7 +40,7 @@
 	<SolidColorBrush x:Key="WindowBackground"       Color="#FFFFFF"/>
 	<SolidColorBrush x:Key="SurfaceColor"           Color="#F8F8F8"/>
 	<SolidColorBrush x:Key="TextPrimary"            Color="#111111"/>
-	<SolidColorBrush x:Key="TextSecondary"          Color="#666666"/>
+	<SolidColorBrush x:Key="TextSecondary"          Color="#404040"/>
 	<SolidColorBrush x:Key="BorderColor"            Color="#E0E0E0"/>
 	<SolidColorBrush x:Key="ButtonBackground"       Color="#F2F2F2"/>
 	<SolidColorBrush x:Key="ButtonHoverBackground"  Color="#E8E8E8"/>

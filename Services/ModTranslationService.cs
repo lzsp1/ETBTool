@@ -36,12 +36,19 @@ namespace ETBTool.Services
         }
 
         public string? GetTranslation(string name) =>
-            _remote.TryGetValue(NormalizeFileName(name), out var translated) ? translated : null;
+            ModTranslationSettings.Enabled && _remote.TryGetValue(NormalizeFileName(name), out var translated) ? translated : null;
         public bool HasTranslation(string name) => GetTranslation(name) != null;
 
         public async Task LoadAsync()
         {
             if (_disposed) return;
+            if (!ModTranslationSettings.Enabled)
+            {
+                _remote.Clear();
+                StatusMessage = "网站翻译：已关闭";
+                TranslationsChanged?.Invoke();
+                return;
+            }
             int generation = Interlocked.Increment(ref _generation);
             _remote = new(StringComparer.OrdinalIgnoreCase);
             IsConnected = false;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -93,7 +93,7 @@ namespace ETBTool.Utils
         private static Match Match(string value, string pattern) =>
             Regex.Match(value, pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
-        public static string NormalizeForDisplay(string message)
+        public static string NormalizeChinese(string message)
         {
             if (string.IsNullOrEmpty(message)) return message;
             try
@@ -138,7 +138,19 @@ namespace ETBTool.Utils
             return NormalizeDiagnostic(text);
         }
 
-        private static string NormalizeDiagnostic(string text)
+        public static string NormalizeForDisplay(string text, bool chinese) =>
+            chinese ? NormalizeChinese(text) : text;
+
+        public static string NormalizeForDisplay(string text) => NormalizeChinese(text);
+
+        /// <summary>按当前界面语言翻译一整行日志（保留时间戳）。</summary>
+        public static string NormalizeLine(string line, bool chinese)
+        {
+            var m = Match(line, @"\A(?<ts>\[[^\]]+\] )(?<body>[\s\S]*)\z");
+            return m.Success ? m.Groups["ts"].Value + NormalizeForDisplay(m.Groups["body"].Value, chinese) : NormalizeForDisplay(line, chinese);
+        }
+
+private static string NormalizeDiagnostic(string text)
         {
             if (Messages.TryGetValue(text, out var translated)) return translated;
             // Keep exception types, HRESULTs, inner exceptions and stack traces for troubleshooting.
@@ -201,7 +213,7 @@ namespace ETBTool.Utils
 
         public static void Log(string message)
         {
-            var entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {NormalizeForDisplay(message)}";
+            var entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}";
             lock (_lock)
             {
                 try { File.AppendAllText(GamePaths.LogFilePath, entry + Environment.NewLine); }

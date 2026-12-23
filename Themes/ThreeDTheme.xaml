@@ -6,13 +6,13 @@
 	<SolidColorBrush x:Key="DangerColor"      Color="#EE5A24"/>
 	<SolidColorBrush x:Key="SuccessColor"     Color="#6AB04C"/>
 	<SolidColorBrush x:Key="WarningColor"     Color="#F9CA24"/>
-	<Color x:Key="HoverTintColor">#FFFFFF08</Color>
+	<Color x:Key="HoverTintColor">#FFFFFF</Color>
 
 	<SolidColorBrush x:Key="DarkBackground"     Color="#111120"/>
 	<SolidColorBrush x:Key="DarkSurface"        Color="#1A1A30"/>
 	<SolidColorBrush x:Key="DarkTextPrimary"    Color="#E0E0FF"/>
 	<SolidColorBrush x:Key="DarkTextSecondary"  Color="#7070A0"/>
-	<SolidColorBrush x:Key="DarkBorder"         Color="#FFFFFF10"/>
+	<SolidColorBrush x:Key="DarkBorder"         Color="#FFFFFF"/>
 	<SolidColorBrush x:Key="DarkButtonBg"       Color="#252545"/>
 	<SolidColorBrush x:Key="DarkButtonHover"    Color="#30305A"/>
 	<SolidColorBrush x:Key="DarkCardBg"         Color="#161630"/>
@@ -23,7 +23,7 @@
 	<SolidColorBrush x:Key="LightSurface"       Color="#FFFFFF"/>
 	<SolidColorBrush x:Key="LightTextPrimary"   Color="#141428"/>
 	<SolidColorBrush x:Key="LightTextSecondary" Color="#6060A0"/>
-	<SolidColorBrush x:Key="LightBorder"        Color="#00000010"/>
+	<SolidColorBrush x:Key="LightBorder"        Color="#000000"/>
 	<SolidColorBrush x:Key="LightButtonBg"      Color="#EEEEFF"/>
 	<SolidColorBrush x:Key="LightButtonHover"   Color="#E0E0F5"/>
 	<SolidColorBrush x:Key="LightCardBg"        Color="#FFFFFF"/>
@@ -34,7 +34,7 @@
 	<SolidColorBrush x:Key="SurfaceColor"           Color="#1A1A30"/>
 	<SolidColorBrush x:Key="TextPrimary"            Color="#E0E0FF"/>
 	<SolidColorBrush x:Key="TextSecondary"          Color="#7070A0"/>
-	<SolidColorBrush x:Key="BorderColor"            Color="#FFFFFF10"/>
+	<SolidColorBrush x:Key="BorderColor"            Color="#FFFFFF"/>
 	<SolidColorBrush x:Key="ButtonBackground"       Color="#252545"/>
 	<SolidColorBrush x:Key="ButtonHoverBackground"  Color="#30305A"/>
 	<SolidColorBrush x:Key="CardBackground"         Color="#161630"/>

@@ -27,7 +27,12 @@
 					<TextBlock x:Name="LblLicense" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12"/>
 					<TextBlock x:Name="LicenseText" Style="{StaticResource MutedText}"
-                               TextWrapping="Wrap" FontSize="14" Margin="0,0,0,28"/>
+                               TextWrapping="Wrap" FontSize="14" Margin="0,0,0,16"/>
+					<TextBlock x:Name="CreditText" Style="{StaticResource MutedText}"
+                               TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"/>
+					<Button x:Name="BtnSaveManager" Style="{StaticResource BaseButton}"
+                            Click="SaveManager_Click" Margin="0,0,0,24"
+                            HorizontalAlignment="Stretch"/>
 
 					<Button x:Name="BtnConfig" Style="{StaticResource AccentButton}"
                             Click="Config_Click" Margin="0,0,0,8"

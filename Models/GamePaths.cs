@@ -14,7 +14,7 @@ namespace ETBTool.Models
         private static readonly string AppData =
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-        public static string AppConfigPath => Path.Combine(AppData, "ETBTool");
+        public static string AppConfigPath => Path.Combine(LocalAppData, "ETBTool");
         public static string LogFilePath => Path.Combine(AppConfigPath, "operation.log");
         public static string SettingsFile => Path.Combine(AppConfigPath, "settings.json");
 
@@ -34,7 +34,7 @@ namespace ETBTool.Models
             "https://taolihoushiwanyouqun.wordpress.com/";
         public static string SourceCodeUrl =>
             "https://github.com/lzsp1/ETBTool";
-        public const string DisplayVersion = "26.11.161";
+        public const string DisplayVersion = "26.12.231";
         public const string SteamAppId = "1943950";
 
         public static string SteamGameUri => $"steam://rungameid/{SteamAppId}";

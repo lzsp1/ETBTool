@@ -37,7 +37,7 @@ namespace ETBTool.Views
         // 日志内容始终以中文显示，历史日志文件保持原样。
         private void LoadLogs()
         {
-            var lines = Logger.ReadAll().Select(l => Logger.NormalizeForDisplay(l));
+            var lines = Logger.ReadAll().Select(l => Logger.NormalizeLine(l, LanguageManager.IsChinese));
             LogTextBox.Text = string.Join(Environment.NewLine, lines);
             Dispatcher.BeginInvoke(() => LogTextBox.ScrollToEnd(), DispatcherPriority.Loaded);
         }
@@ -46,7 +46,7 @@ namespace ETBTool.Views
         private void OnNew(string entry) =>
             Dispatcher.Invoke(() =>
             {
-                LogTextBox.AppendText(Environment.NewLine + Logger.NormalizeForDisplay(entry));
+                LogTextBox.AppendText(Environment.NewLine + Logger.NormalizeLine(entry, LanguageManager.IsChinese));
                 LogTextBox.ScrollToEnd();
             });
 

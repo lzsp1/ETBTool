@@ -49,19 +49,24 @@ namespace ETBTool.Utils
             });
         }
 
+        private static SolidColorBrush SafeBrush(string hex)
+        {
+            return new SolidColorBrush(ColorUtil.ParseOr(hex, Color.FromRgb(91, 141, 239)));
+        }
+
         private static Border CreateElement(string msg, ToastType type)
         {
             var (bg, icon) = type switch
             {
                 ToastType.Success => ("#2ECC71", "\u2713"),
                 ToastType.Error => ("#E74C3C", "\u2717"),
-                ToastType.Warning => ("#F39C12", "\u26A0"),
+                ToastType.Warning => ("#E6A23C", "\u26A0"),
                 _ => ("#6C5CE7", "\u2139"),
             };
 
             return new Border
             {
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(bg)),
+                Background = SafeBrush(bg),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(16, 10, 20, 10),
                 Margin = new Thickness(0, 4, 0, 0),

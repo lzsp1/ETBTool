@@ -4,7 +4,7 @@
 - [English Version](https://github.com/lzsp1/ETBTool/blob/main/README.en.md)
 
 
-![Version](https://img.shields.io/badge/version-26.11.281-blue)
+![Version](https://img.shields.io/badge/version-26.12.231-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
@@ -151,7 +151,7 @@ https://raw.githubusercontent.com/lzsp1/ETBTool/refs/heads/main/version.json
 
 ```json
 {
-  "latest_version": "26.11.281",
+  "latest_version": "26.12.231",
   "download_url": "https://backroomsmod.xn--online-o20ki81q.top/#/tools",
   "mirror_url": "https://ghfast.top/https://backroomsmod.xn--online-o20ki81q.top/#/tools"
 }

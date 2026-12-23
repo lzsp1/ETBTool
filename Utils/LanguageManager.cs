@@ -86,6 +86,7 @@ namespace ETBTool.Utils
         public static string NavMod => IsChinese ? "Mod管理" : "Mod Mgr";
         public static string NavDownload => IsChinese ? "下载Mod" : "Get Mods";
         public static string NavPaths => IsChinese ? "查看路径" : "Paths";
+    public static string NavInjector => IsChinese ? "注入 DLL" : "DLL Injector";
         public static string NavLog => IsChinese ? "日志" : "Logs";
         public static string NavSettings => IsChinese ? "设置" : "Settings";
         public static string NavAbout => IsChinese ? "关于" : "About";
@@ -192,8 +193,8 @@ namespace ETBTool.Utils
         public static string MsgConfirmDelMod(int n) => IsChinese ? $"确定删除 {n} 个文件？" : $"Delete {n} files?";
         public static string PackTxtName => IsChinese ? "由逃离后室游戏工具打包生成" : "Packed by ETBTool";
         public static string PackFooter => IsChinese
-            ? "逃离后室游戏工具遵循MIT开源协议，二创、下载工具请访问https://github.com/lzsp1/ETBTool"
-            : "ETBTool is MIT licensed. Visit https://github.com/lzsp1/ETBTool";
+            ? "逃离后室游戏工具遵循 Apache License 2.0 开源协议，二创、下载工具请访问 https://github.com/lzsp1/ETBTool"
+            : "ETBTool is licensed under Apache License 2.0. Visit https://github.com/lzsp1/ETBTool";
 
         // 下载 Mod
         public static string DlTitle => IsChinese ? "下载 Mod" : "Get Mods";
@@ -227,7 +228,7 @@ namespace ETBTool.Utils
         public static string SetAccentDesc => IsChinese ? "点击色块更换主题强调色" : "Click swatch to change accent";
         public static string SetHexLabel => IsChinese ? "自定义 HEX:" : "Custom HEX:";
         public static string SetBg => IsChinese ? "  背景图片" : "  Background";
-        public static string SetBgDesc => IsChinese ? "上传图片作为背景（菜单栏和内容区通铺）" : "Upload image as background";
+        public static string SetBgDesc => IsChinese ? "选择图片或 MP4 动图作为背景；MP4 会静音自动循环播放" : "Choose an image or looping MP4 background (muted, auto-repeat)";
         public static string BtnChooseImg => IsChinese ? "选择图片" : "Choose";
         public static string BtnClearBg => IsChinese ? "清除背景" : "Clear";
         public static string SetBgNone => IsChinese ? "未设置" : "Not set";
@@ -242,7 +243,7 @@ namespace ETBTool.Utils
         public static string LangEnglish => "English";
         public static string MsgAccentChanged => IsChinese ? "  强调色已更改" : "Accent changed";
         public static string MsgAccentReset => IsChinese ? "  已恢复默认强调色" : "Accent reset";
-        public static string MsgBgSet => IsChinese ? "  背景图片已设置" : "Background set";
+        public static string MsgBgSet => IsChinese ? "  背景已设置" : "Background set";
         public static string MsgBgClear => IsChinese ? "  背景已清除" : "Background cleared";
         public static string MsgPathsSaved => IsChinese ? "  路径设置已保存" : "Paths saved";
         public static string MsgStyleChanged(string n) => IsChinese ? $"  已切换为 {n}" : $"Switched to {n}";
@@ -254,12 +255,16 @@ namespace ETBTool.Utils
         public static string AboutDesc => IsChinese ? "逃离后室（Escape the Backrooms）游戏辅助工具" : "Escape the Backrooms game utility";
         public static string AboutFeatures => IsChinese ? "功能" : "Features";
         public static string AboutFeatureList => IsChinese
-            ? "存档管理、崩溃日志查看、UE4 资源管理、Mod 管理与翻译、游戏路径自动检测、主题切换与自定义、一键更新检查"
-            : "Save mgr, crash logs, UE4 res mgr, mod mgr, path detect, themes, auto-update";
+            ? "存档管理（关卡设置、玩家物品与理智值编辑、名称索引修复）、崩溃日志查看、UE4 资源管理、Mod 管理与翻译、游戏路径自动检测、主题切换与自定义、一键更新检查"
+            : "Save manager (level, inventory & sanity editing, save-name repair), crash logs, UE4 resource manager, mod manager, path detection, themes, auto-update";
         public static string AboutLicense => IsChinese ? "开源协议" : "License";
         public static string AboutLicenseText => IsChinese
-            ? "本工具基于 MIT 开源协议发布，欢迎二创与分发。"
-            : "MIT License. Forks welcome.";
+            ? "本工具基于 Apache License 2.0 开源协议发布，欢迎二创与分发。"
+            : "ETBTool is licensed under the Apache License, Version 2.0. Forks welcome.";
+        public static string AboutSaveManagerCredit => IsChinese
+            ? "存档管理中的部分功能参考并使用了 ETBSaveManager 开源项目（MIT License）的关卡、物品与存档字段资料："
+            : "Some save-manager features use level, item and save-field references from the open-source ETBSaveManager project (MIT License):";
+        public static string BtnSaveManager => IsChinese ? "打开 ETBSaveManager 开源项目" : "Open ETBSaveManager on GitHub";
         public static string BtnConfig => IsChinese ? "打开配置目录" : "Config Dir";
         public static string BtnWebsite => IsChinese ? "官方网站" : "Website";
         public static string BtnSource => IsChinese ? "开源仓库" : "Source";
@@ -271,7 +276,7 @@ namespace ETBTool.Utils
         public static string UpdateFound(string v) => IsChinese ? $"发现新版本 v{v}" : $"New version v{v}";
         public static string UpdateLatest => IsChinese ? "最新版本" : "Latest";
         public static string UpdateCurrent => IsChinese ? "当前版本" : "Current";
-        public static string UpdateHint => IsChinese ? "点击下载并安装更新。" : "Download and install the update.";
+        public static string UpdateHint => IsChinese ? "点击下载并安装，下载完成后会自动启动安装程序。" : "Download and install; the installer launches automatically.";
         public static string BtnDL => IsChinese ? "下载并安装" : "Download and install";
         public static string BtnViewLog => IsChinese ? "查看更新记录" : "Changelog";
         public static string BtnCheckUpdate => IsChinese ? "检查更新" : "Check Updates";
@@ -284,8 +289,8 @@ namespace ETBTool.Utils
 
         // 主题
         public static string[] ThemeNames => IsChinese
-            ? new[] { "全玻璃风格", "极简留白", "玻璃拟态", "新拟态", "3D立体风", "霓虹彩色" }
-            : new[] { "Glass", "Minimal", "Glass Morph", "Neumorph", "3D", "Neon" };
+            ? new[] { "极简留白", "液态玻璃（暂未实现）" }
+            : new[] { "Minimal", "Liquid Glass (not implemented)" };
 
         public static string[] ModeNames => IsChinese
             ? new[] { "浅色", "深色", "跟随系统" }

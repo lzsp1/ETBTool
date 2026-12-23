@@ -192,7 +192,15 @@
 						<TextBlock x:Name="LblRegUser" Style="{StaticResource MutedText}" Margin="0,0,0,6"/>
 						<TextBox Text="{Binding RegUsername, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModInput}" Margin="0,0,0,14"/>
 						<TextBlock x:Name="LblRegPwd" Style="{StaticResource MutedText}" Margin="0,0,0,6"/>
-						<PasswordBox x:Name="RegPwdBox" Style="{StaticResource ModPwd}" Margin="0,0,0,20"/>
+						<PasswordBox x:Name="RegPwdBox" Style="{StaticResource ModPwd}" Margin="0,0,0,12"/>
+						<CheckBox x:Name="RegAgreeBox" IsChecked="{Binding RegAgreed}" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6">
+						    <TextBlock TextWrapping="Wrap" FontSize="11">
+						        <Run Text="我已阅读并同意"/>
+						        <Hyperlink Foreground="{DynamicResource AccentColor}" Click="RegTerms_Click"><Run Text="《用户协议》"/></Hyperlink>
+						        <Run Text="与"/>
+						        <Hyperlink Foreground="{DynamicResource AccentColor}" Click="RegPrivacy_Click"><Run Text="《隐私政策》"/></Hyperlink>
+						    </TextBlock>
+						</CheckBox>
 						<Button x:Name="BtnRegister" Style="{StaticResource AccentButton}" Click="Reg_Click" HorizontalAlignment="Stretch" Margin="0,0,0,16"/>
 						<TextBlock HorizontalAlignment="Center">
 							<Run x:Name="RunHasAcct" Foreground="{DynamicResource TextSecondary}"/>
@@ -252,7 +260,7 @@
 				</Grid>
 
 				<Grid Grid.Row="2">
-					<Border x:Name="LoadingOverlay" Panel.ZIndex="10" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" Background="#99000000" CornerRadius="12" Margin="40,60" Padding="40,30" HorizontalAlignment="Center" VerticalAlignment="Center">
+					<Border x:Name="LoadingOverlay" Panel.ZIndex="10" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" Background="{DynamicResource OverlayDimBrush}" CornerRadius="12" Margin="40,60" Padding="40,30" HorizontalAlignment="Center" VerticalAlignment="Center">
 						<TextBlock x:Name="LoadingText" Foreground="#f0ece4" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
 					</Border>
 					<ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -293,7 +301,7 @@
 		</Border>
 
 		<!-- ═══ Detail ═══ -->
-		<Border x:Name="DetailOverlay" Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVis}}" Panel.ZIndex="10" Background="#99000000" MouseDown="DetailOverlay_MouseDown">
+		<Border x:Name="DetailOverlay" Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVis}}" Panel.ZIndex="10" Background="{DynamicResource OverlayDimBrush}" MouseDown="DetailOverlay_MouseDown">
 			<Border x:Name="DetailCard" MaxWidth="660" MaxHeight="600" Background="{DynamicResource CardBackground}" CornerRadius="12" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" MouseDown="DetailCard_MouseDown">
 				<ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28">
 					<StackPanel DataContext="{Binding DetailMod}">
@@ -378,7 +386,6 @@
 						</ItemsControl>
 						<StackPanel Orientation="Horizontal" Margin="0,16,0,0">
 							<Button x:Name="BtnDlMod" Style="{StaticResource AccentButton}" Command="{Binding DataContext.DownloadCmd, RelativeSource={RelativeSource AncestorType=Page}}"/>
-							<Button x:Name="BtnDlDirect" Style="{StaticResource BaseButton}" Margin="8,0,0,0" Padding="16,8" Command="{Binding DataContext.DownloadDirectCmd, RelativeSource={RelativeSource AncestorType=Page}}"/>
 						</StackPanel>
 						<StackPanel DataContext="{Binding DataContext.ActiveDetailDownload, RelativeSource={RelativeSource AncestorType=Page}}" Visibility="{Binding DataContext.HasDetailDownload, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
 							<ProgressBar Value="{Binding Progress}" Maximum="100" Style="{StaticResource DlProgress}" Margin="0,0,0,6"/>
@@ -390,7 +397,7 @@
 		</Border>
 
 		<!-- ═══ About ═══ -->
-		<Border x:Name="AboutOverlay" Visibility="{Binding ShowAbout, Converter={StaticResource BoolToVis}}" Panel.ZIndex="11" Background="#99000000" MouseDown="AboutOverlay_MouseDown">
+		<Border x:Name="AboutOverlay" Visibility="{Binding ShowAbout, Converter={StaticResource BoolToVis}}" Panel.ZIndex="11" Background="{DynamicResource OverlayDimBrush}" MouseDown="AboutOverlay_MouseDown">
 			<Border x:Name="AboutCard" MaxWidth="520" Background="{DynamicResource CardBackground}" CornerRadius="12" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40" Padding="28" MouseDown="AboutCard_MouseDown">
 				<StackPanel>
 					<TextBlock x:Name="AboutTitle" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,16"/>

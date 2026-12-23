@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using ETBTool.Models;
 using ETBTool.Utils;
 using ETBTool.ViewModels;
 
@@ -103,7 +104,6 @@ namespace ETBTool.Views
             DtlInstLabel.Text = LanguageManager.ModDetailInstructions;
             DtlDepLabel.Text = LanguageManager.ModDetailDeps;
             BtnDlMod.Content = LanguageManager.ModDetailDownload;
-            BtnDlDirect.Content = LanguageManager.IsChinese ? "直链下载" : "Direct download";
             AboutTitle.Text = LanguageManager.ModDlAboutTitle;
             AboutText.Text = LanguageManager.ModDlAboutText;
             BtnAboutOK.Content = LanguageManager.ModDlAboutUnderstood;
@@ -127,6 +127,12 @@ namespace ETBTool.Views
         private void Login_Click(object s, RoutedEventArgs e) => _vm.LoginCmd.Execute(null);
         private void Login_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { _vm.LoginCmd.Execute(null); e.Handled = true; } }
         private void GoRegister_Click(object s, RoutedEventArgs e) => _vm.GoRegisterCmd.Execute(null);
+        private void RegTerms_Click(object s, RoutedEventArgs e) =>
+            ExternalLauncher.OpenWebsite(GamePaths.CatalogueUrl + "/terms.html#terms");
+
+        private void RegPrivacy_Click(object s, RoutedEventArgs e) =>
+            ExternalLauncher.OpenWebsite(GamePaths.CatalogueUrl + "/terms.html#privacy");
+
         private void Reg_Click(object s, RoutedEventArgs e) => _vm.RegisterCmd.Execute(null);
         private void Reg_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { _vm.RegisterCmd.Execute(null); e.Handled = true; } }
         private void GoLogin_Click(object s, RoutedEventArgs e) => _vm.GoLoginCmd.Execute(null);

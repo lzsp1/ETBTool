@@ -4,12 +4,13 @@
         xmlns:etb="clr-namespace:ETBTool.Utils"
         Title="ETB Tool" Height="800" Width="1280" MinHeight="600" MinWidth="900"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14"
-        Background="{DynamicResource WindowBackground}"
+        Background="Transparent"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        RenderOptions.ClearTypeHint="Enabled"
         WindowStyle="None" ResizeMode="CanResizeWithGrip">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="48" GlassFrameThickness="0" ResizeBorderThickness="6"
-                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="48" GlassFrameThickness="0" ResizeBorderThickness="6" CornerRadius="16" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <Style x:Key="WindowButton" TargetType="Button">
@@ -25,7 +26,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -44,7 +45,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6">
                             <Grid>
                                 <TextBlock x:Name="icoMax" Text="&#xE922;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="icoRestore" Text="&#xE923;" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -70,14 +71,25 @@
             </Style.Triggers>
         </Style>
     </Window.Resources>
-    <Border x:Name="RootBorder" Background="{DynamicResource WindowBackground}"
-            BorderThickness="1" BorderBrush="{DynamicResource BorderColor}">
+    <Grid>
+        <MediaElement x:Name="WallpaperVideo" Stretch="UniformToFill" Visibility="Collapsed" IsHitTestVisible="False"
+                      LoadedBehavior="Manual" UnloadedBehavior="Stop" Volume="0" IsMuted="True"
+                      MediaEnded="WallpaperVideo_MediaEnded" MediaFailed="WallpaperVideo_MediaFailed"/>
+        <Image x:Name="WallpaperImage" Stretch="UniformToFill" Visibility="Collapsed" IsHitTestVisible="False">
+            <Image.Effect>
+                <BlurEffect Radius="42" RenderingBias="Performance"/>
+            </Image.Effect>
+        </Image>
+    <Border x:Name="RootBorder" Background="{DynamicResource WindowBackground}" CornerRadius="16"
+            BorderThickness="0" BorderBrush="Transparent" ClipToBounds="True" etb:RoundedClip.Radius="16">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="48"/>
+                <RowDefinition Height="72"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Background="{DynamicResource SidebarBackground}" MouseLeftButtonDown="TitleBar_MouseDown" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Border x:Name="TopBar" Margin="12,12,12,6" CornerRadius="16" Background="{DynamicResource SidebarBackground}"
+                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" etb:RoundedClip.Radius="16">
+            <Grid Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown" WindowChrome.IsHitTestVisibleInChrome="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -95,13 +107,14 @@
                 </StackPanel>
                 <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource BorderColor}" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
             </Grid>
-            <Grid Grid.Row="1">
+            </Border>
+            <Grid Grid.Row="1" Margin="12,0,12,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Border x:Name="Sidebar" Width="220" Background="{DynamicResource SidebarBackground}" BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="0,0,1,0" ClipToBounds="True">
+                        BorderThickness="1" CornerRadius="16" Margin="0,0,8,0" ClipToBounds="True" etb:RoundedClip.Radius="16">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
@@ -114,6 +127,7 @@
                                 <RadioButton x:Name="NavUE4" Tag="&#xE7FC;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
                                 <RadioButton x:Name="NavMod" Tag="&#xE8B7;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
                                 <RadioButton x:Name="NavDownload" Tag="&#xE896;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavInjector" Tag="&#xE74C;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
                                 <RadioButton x:Name="NavPaths" Tag="&#xE838;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
                                 <RadioButton x:Name="NavLog" Tag="&#xE8A5;" Style="{StaticResource NavButton}" Checked="Nav_Checked"/>
                             </StackPanel>
@@ -126,11 +140,15 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Frame x:Name="ContentFrame" Grid.Column="1" NavigationUIVisibility="Hidden" Background="Transparent" etb:ScrollBubble.Enabled="True">
+                <Border x:Name="ContentHost" Grid.Column="1" Background="{DynamicResource SurfaceColor}" BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1" CornerRadius="16" ClipToBounds="True" etb:RoundedClip.Radius="16">
+                <Frame x:Name="ContentFrame" NavigationUIVisibility="Hidden" Background="Transparent" etb:ScrollBubble.Enabled="True">
                     <Frame.RenderTransform><TranslateTransform/></Frame.RenderTransform>
                 </Frame>
+                </Border>
                 <StackPanel x:Name="ToastOverlay" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,16,0" IsHitTestVisible="False"/>
             </Grid>
         </Grid>
     </Border>
+    </Grid>
 </Window>

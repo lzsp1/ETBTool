@@ -9,7 +9,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
 using ETBTool.Models;
@@ -48,9 +51,11 @@ namespace ETBTool
             NetworkChange.NetworkAvailabilityChanged += UpdateNetworkAvailabilityChanged;
             NetworkChange.NetworkAddressChanged += UpdateNetworkAddressChanged;
             Closed += CloseUpdateChecks;
+            Closed += (_, _) => StopWallpaperVideo(true);
             Loaded += OnLoaded;
             SourceInitialized += Window_SourceInitializedForMaximize;
             LanguageManager.LanguageChanged += RefreshNav;
+        ThemeManager.Instance.ThemeChanged += UpdateGlass;
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -63,10 +68,12 @@ namespace ETBTool
             Title = $"ETB Tool v{GamePaths.DisplayVersion}";
             TitleVersionText.Text = $"v{GamePaths.DisplayVersion}";
             RefreshNav();
+            LiquidGlass.EnableRoundedCorners(this);
+            UpdateGlass();
             Logger.Log("应用已启动");
             Toast.Show(LanguageManager.MsgStarted, ToastType.Success);
 
-            TryOpenUsageNotice();
+            CheckInjectorFiles();
 
             if (!_startupUpdateCheckStarted)
             {
@@ -80,65 +87,148 @@ namespace ETBTool
             public bool Opened { get; set; }
         }
 
-        private void TryOpenUsageNotice()
+    
+
+        private void UpdateWindowRegion()
         {
-            if (_usageNoticeShown) return;
-            _usageNoticeShown = true;
+            try { LiquidGlass.SetRoundedRegion(this, WindowState == WindowState.Maximized ? 0 : 14); }
+            catch { }
+        }
+
+        private void UpdateGlass()
+        {
             try
             {
-                var statePath = Path.Combine(GamePaths.AppConfigPath, "notice.json");
-                if (ConfigPersistence.Read<NoticeState>(statePath).Opened) return;
+                StopWallpaperVideo(true);
+                WallpaperImage.Effect = null;
+                WallpaperImage.Source = null;
+                WallpaperImage.Visibility = Visibility.Collapsed;
+                LiquidGlass.DisableAcrylic(this);
+                LiquidGlass.DisableSystemBackdrop(this);
+                RootBorder.SetResourceReference(Border.BackgroundProperty, "WindowBackground");
 
-                bool previouslyConfirmed = false;
-                try
+                if (ThemeManager.Instance.UsesAcrylicBackground)
                 {
-                    if (File.Exists(GamePaths.SettingsFile))
-                    {
-                        using var document = JsonDocument.Parse(File.ReadAllText(GamePaths.SettingsFile));
-                        previouslyConfirmed = document.RootElement.TryGetProperty("UsageNoticeConfirmed", out var value)
-                            && value.ValueKind == JsonValueKind.True;
-                    }
-                }
-                catch (Exception ex) { Logger.Log($"读取旧使用须知状态失败: {ex.Message}"); }
-
-                if (!previouslyConfirmed)
-                {
-                    var txtPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "使用须知Usage Notice.txt");
-                    if (!File.Exists(txtPath))
-                    {
-                        Logger.Log("首次运行，但未找到使用须知文件");
-                        return;
-                    }
-                    using var process = Process.Start(new ProcessStartInfo(txtPath) { UseShellExecute = true });
+                    RootBorder.Background = Brushes.Transparent;
+                    if (LiquidGlass.EnableAcrylic(this, ThemeManager.Instance.IsCurrentlyDark, 0.4)) return;
+                    if (LiquidGlass.TryEnableSystemBackdrop(this)) return;
+                    RootBorder.Background = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x20));
+                    return;
                 }
 
-                ConfigPersistence.Write(statePath, new NoticeState { Opened = true });
-                Logger.Log("使用须知首次打开状态已保存");
+                // 极简留白：MP4 背景按动图循环播放；图片仍由 WindowBackground 的 ImageBrush 绘制。
+                var bg = ThemeManager.Instance.BackgroundImagePath;
+                if (ThemeManager.Instance.IsBackgroundVideo && !string.IsNullOrWhiteSpace(bg) && File.Exists(bg))
+                {
+                    RootBorder.Background = Brushes.Transparent;
+                    WallpaperVideo.Source = new Uri(bg, UriKind.Absolute);
+                    WallpaperVideo.Visibility = Visibility.Visible;
+                    WallpaperVideo.Volume = 0;
+                    WallpaperVideo.IsMuted = true;
+                    WallpaperVideo.Play();
+                }
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Log($"使用须知流程异常: {ex.Message}");
+                WallpaperImage.Visibility = Visibility.Collapsed;
+                StopWallpaperVideo(true);
             }
         }
 
-        private void RefreshNav()
+        private void StopWallpaperVideo(bool clearSource)
+        {
+            try
+            {
+                WallpaperVideo.Stop();
+                WallpaperVideo.Visibility = Visibility.Collapsed;
+                if (clearSource) WallpaperVideo.Source = null;
+            }
+            catch { }
+        }
+
+        private void WallpaperVideo_MediaEnded(object sender, RoutedEventArgs e)
+        {
+            // MP4 背景始终循环播放。
+            try
+            {
+                WallpaperVideo.Position = TimeSpan.Zero;
+                WallpaperVideo.Play();
+            }
+            catch { }
+        }
+
+        private void WallpaperVideo_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+        {
+            Logger.Log("背景 MP4 播放失败：" + e.ErrorException?.Message);
+            StopWallpaperVideo(true);
+            WallpaperImage.Visibility = Visibility.Collapsed;
+            RootBorder.Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x16));
+        }
+
+    private void LoadStaticWallpaperFallback()
+    {
+        try
+        {
+            var wallpaper = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallPaper", null) as string;
+            if (string.IsNullOrWhiteSpace(wallpaper) || !File.Exists(wallpaper))
+            {
+                var transcoded = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+                if (File.Exists(transcoded)) wallpaper = transcoded;
+            }
+            if (!string.IsNullOrWhiteSpace(wallpaper) && File.Exists(wallpaper))
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new System.Uri(wallpaper, System.UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+                WallpaperImage.Effect = new BlurEffect { Radius = 42, RenderingBias = RenderingBias.Performance };
+                WallpaperImage.Source = bmp;
+                WallpaperImage.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                WallpaperImage.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch { WallpaperImage.Visibility = Visibility.Collapsed; }
+    }
+
+    private void RefreshNav()
         {
             NavSave.Content = LanguageManager.NavSave;
             NavCrash.Content = LanguageManager.NavCrash;
             NavUE4.Content = LanguageManager.NavUE4;
             NavMod.Content = LanguageManager.NavMod;
             NavDownload.Content = LanguageManager.NavDownload;
+        NavInjector.Content = LanguageManager.NavInjector;
             NavPaths.Content = LanguageManager.NavPaths;
             NavLog.Content = LanguageManager.NavLog;
             NavSettings.Content = LanguageManager.NavSettings;
             NavAbout.Content = LanguageManager.NavAbout;
             NavUpdate.Content = LanguageManager.NavUpdate;
             double fs = LanguageManager.IsChinese ? 14 : 13;
-            foreach (var rb in new[] { NavSave, NavCrash, NavUE4, NavMod, NavDownload, NavPaths, NavLog, NavSettings, NavAbout, NavUpdate })
+            foreach (var rb in new[] { NavSave, NavCrash, NavUE4, NavMod, NavDownload, NavInjector, NavPaths, NavLog, NavSettings, NavAbout, NavUpdate })
                 rb.FontSize = fs;
         }
 
-        private Task<UpdateResult> CheckUpdateOnStart() => CheckForUpdatesAsync(true, initial: true);
+        /// <summary>启动时检查已保存的 DLL 是否仍然存在，缺失则提示。</summary>
+    private void CheckInjectorFiles()
+    {
+        try
+        {
+            var missing = ETBTool.Injector.InjectorStore.GetMissing();
+            if (missing.Count == 0) return;
+            var text = "以下已保存的 DLL 文件已不存在，将从注入列表中移除：\n\n" + string.Join("\n", missing);
+            MessageBox.Show(this, text, "DLL 文件缺失", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ETBTool.Injector.InjectorStore.RemoveMissing();
+        }
+        catch { }
+    }
+
+    private Task<UpdateResult> CheckUpdateOnStart() => CheckForUpdatesAsync(true, initial: true);
 
         private void UpdateNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
         {
@@ -307,8 +397,8 @@ namespace ETBTool
                             if (!ExternalLauncher.OpenWebsite(directUrl)) throw new InvalidOperationException("无法打开浏览器");
                             var pick = ThemedDialog.Show(this,
                                 LanguageManager.IsChinese
-                                    ? "请等待浏览器下载完成，然后点击「选择文件」选择刚才下载的更新包，程序会自动完成安装。"
-                                    : "Wait for the browser download to finish, then click \"Select file\" and choose the downloaded ZIP.",
+                                    ? "请等待浏览器下载完成，然后点击「选择文件」选择刚才下载的 EXE 安装包，程序会自动运行它。"
+                                    : "Wait for the browser download to finish, then click \"Select file\" and choose the downloaded installer EXE. It will run automatically.",
                                 LanguageManager.IsChinese ? "选择更新包" : "Select update package",
                                 MessageBoxButton.OK,
                                 LanguageManager.IsChinese ? "选择文件" : "Select file");
@@ -316,19 +406,20 @@ namespace ETBTool
                             {
                                 var dlg = new Microsoft.Win32.OpenFileDialog
                                 {
-                                    Title = LanguageManager.IsChinese ? "选择更新包" : "Select update package",
-                                    Filter = "ZIP|*.zip"
+                                    Title = LanguageManager.IsChinese ? "选择更新安装包" : "Select update installer",
+                                    Filter = "EXE|*.exe"
                                 };
                                 if (dlg.ShowDialog() == true)
                                 {
                                     await UpdateChecker.InstallFromPackageAsync(dlg.FileName, update, _updateLifetime.Token);
                                     ThemedDialog.Show(this,
                                         LanguageManager.IsChinese
-                                            ? "更新已准备完成。程序即将关闭以完成安装，安装后会自动重新启动，请在此期间不要手动启动程序。"
-                                            : "The update is ready. ETBTool will close to install and restart automatically. Do not start it manually meanwhile.",
-                                        LanguageManager.IsChinese ? "即将关闭更新" : "Ready to restart",
+                                            ? "安装程序已启动。ETBTool 即将退出，请在安装向导中点击「升级」完成安装。"
+                                            : "The installer has started. ETBTool will close now; click Upgrade in the setup wizard to finish.",
+                                        LanguageManager.IsChinese ? "正在运行安装程序" : "Installer started",
                                         MessageBoxButton.OK,
-                                        LanguageManager.IsChinese ? "开始更新" : "Continue");
+                                        LanguageManager.IsChinese ? "知道了" : "OK");
+                                    _closingForUpdate = true;
                                     ExitForUpdate();
                                     return;
                                 }
@@ -386,8 +477,16 @@ namespace ETBTool
                 if (p.Percent >= 0) bar.Value = p.Percent;
                 label.Text = p.StatusText;
             });
-            try { await UpdateChecker.DownloadAndInstallAsync(update, progress, cancel.Token); }
-            finally { finished = true; dialog.Close(); }
+            try
+            {
+                await UpdateChecker.DownloadAndInstallAsync(update, progress, cancel.Token);
+                // 安装程序已自动启动：关闭当前工具，避免占用待升级的 ETBTool 文件。
+                _closingForUpdate = true;
+                finished = true;
+                dialog.Close();
+                ExitForUpdate();
+            }
+            finally { finished = true; if (dialog.IsVisible) dialog.Close(); }
         }
 
         private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -400,6 +499,7 @@ namespace ETBTool
                 "NavUE4" => new UE4ManagerPage(),
                 "NavMod" => new ModManagerPage(),
                 "NavDownload" => new DownloadModPage(),
+            "NavInjector" => new DllInjectorPage(),
                 "NavPaths" => new PathsPage(),
                 "NavLog" => new LogPage(),
                 "NavAbout" => new AboutPage(),
@@ -523,34 +623,7 @@ namespace ETBTool
             if (WindowState == WindowState.Minimized) return;
             var maximized = WindowState == WindowState.Maximized;
             SetMaxButtonIcon(maximized);
-            AnimateWindowTransition(maximized);
-        }
-
-        /// <summary>
-        /// 最大化/还原时的过渡动画：只对窗口内容做轻微的缩放+淡入，
-        /// 不改变窗口真实尺寸，因此不会影响多显示器工作区和还原比例。
-        /// </summary>
-        private void AnimateWindowTransition(bool maximizing)
-        {
-            var duration = TimeSpan.FromMilliseconds(maximizing ? 200 : 160);
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-            RootBorder.RenderTransformOrigin = new Point(0.5, 0.5);
-            if (RootBorder.RenderTransform is not ScaleTransform scale)
-            {
-                scale = new ScaleTransform(1, 1);
-                RootBorder.RenderTransform = scale;
-            }
-
-            // 动画期间缓存内容位图，避免整窗重复布局/绘制造成掉帧。
-            RootBorder.CacheMode = new BitmapCache(1.0);
-
-            var zoom = new DoubleAnimation(maximizing ? 0.985 : 0.992, 1.0, duration) { EasingFunction = ease };
-            var fade = new DoubleAnimation(maximizing ? 0.9 : 0.95, 1.0, duration) { EasingFunction = ease };
-            fade.Completed += (_, _) => RootBorder.CacheMode = null;
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, zoom);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, zoom);
-            RootBorder.BeginAnimation(UIElement.OpacityProperty, fade);
+            // 最大化/还原由 Windows 原生窗口动画处理，不再自定义缩放动画
         }
 
         private void SetMaxButtonIcon(bool isMaximized)

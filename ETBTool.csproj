@@ -6,15 +6,25 @@
 		<UseWindowsForms>true</UseWindowsForms>
 		<Nullable>enable</Nullable>
 		<ApplicationIcon>etb.ico</ApplicationIcon>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<AssemblyName>ETBTool</AssemblyName>
 		<RootNamespace>ETBTool</RootNamespace>
-		<Version>26.11.161</Version>
-		<AssemblyVersion>26.11.161</AssemblyVersion>
-		<FileVersion>26.11.161</FileVersion>
+		<Version>26.12.231</Version>
+		<AssemblyVersion>26.12.231</AssemblyVersion>
+		<FileVersion>26.12.231</FileVersion>
 		<Authors>云杰</Authors>
 		<Company>逃离后室玩友群</Company>
 		<Description>逃离后室游戏工具</Description>
 		<Product>ETBTool</Product>
 		<Copyright>Copyright © 逃离后室玩友群</Copyright>
 	</PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.39.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
 </Project>

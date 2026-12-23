@@ -16,19 +16,19 @@
 				<StackPanel>
 					<TextBlock x:Name="SetLangTitle" Style="{StaticResource SectionTitle}"/>
 					<TextBlock x:Name="SetLangDesc" Style="{StaticResource MutedText}" Margin="0,-8,0,12"/>
-					<ListBox x:Name="LangList" Height="70" SelectionChanged="Lang_Changed"/>
+					<ListBox x:Name="LangList" Height="90" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="Lang_Changed"/>
 				</StackPanel>
 			</Border>
 			<Border Style="{StaticResource Section}">
 				<StackPanel>
 					<TextBlock x:Name="SetStyleTitle" Style="{StaticResource SectionTitle}"/>
-					<ListBox x:Name="StyleList" Height="200" SelectionChanged="Style_Changed"/>
+					<ListBox x:Name="StyleList" Height="150" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="Style_Changed"/>
 				</StackPanel>
 			</Border>
 			<Border Style="{StaticResource Section}">
 				<StackPanel>
 					<TextBlock x:Name="SetModeTitle" Style="{StaticResource SectionTitle}"/>
-					<ListBox x:Name="ModeList" Height="110" SelectionChanged="Mode_Changed"/>
+					<ListBox x:Name="ModeList" Height="128" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="Mode_Changed"/>
 				</StackPanel>
 			</Border>
 			<Border Style="{StaticResource Section}">
@@ -47,6 +47,25 @@
 						<TextBox x:Name="HexInput" Grid.Column="1" Margin="0,0,8,0" ToolTip="HEX: #FF6B6B"/>
 						<Button x:Name="BtnApplyHex" Grid.Column="2" Style="{StaticResource AccentButton}" Click="ApplyHex" Margin="0,0,8,0"/>
 						<Button x:Name="BtnResetAccent" Grid.Column="3" Style="{StaticResource BaseButton}" Click="ResetAccent"/>
+					</Grid>
+				</StackPanel>
+			</Border>
+			<Border Style="{StaticResource Section}">
+				<StackPanel>
+					<TextBlock x:Name="SetHoverTitle" Style="{StaticResource SectionTitle}"/>
+					<TextBlock x:Name="SetHoverDesc" Style="{StaticResource MutedText}" Margin="0,-8,0,12"/>
+					<WrapPanel x:Name="HoverColorSwatches" Margin="0,0,0,12"/>
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto"/>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="Auto"/>
+							<ColumnDefinition Width="Auto"/>
+						</Grid.ColumnDefinitions>
+						<TextBlock x:Name="HoverHexLabel" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextPrimary}"/>
+						<TextBox x:Name="HoverHexInput" Grid.Column="1" Margin="0,0,8,0" ToolTip="ARGB: A=20,R=255,G=255,B=255"/>
+						<Button x:Name="BtnApplyHover" Grid.Column="2" Style="{StaticResource AccentButton}" Click="ApplyHoverHex" Margin="0,0,8,0"/>
+						<Button x:Name="BtnResetHover" Grid.Column="3" Style="{StaticResource BaseButton}" Click="ResetHover"/>
 					</Grid>
 				</StackPanel>
 			</Border>
@@ -105,6 +124,13 @@
                 <TextBlock x:Name="MusicErrorText" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
             </StackPanel>
             </Border>
+			<Border Style="{StaticResource Section}">
+				<StackPanel>
+					<TextBlock x:Name="TranslationTitle" Style="{StaticResource SectionTitle}"/>
+					<CheckBox x:Name="ChkTranslation" Foreground="{DynamicResource TextPrimary}" Checked="TranslationToggled" Unchecked="TranslationToggled"/>
+					<TextBlock x:Name="TranslationHint" Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+				</StackPanel>
+			</Border>
 			<Border Style="{StaticResource Section}">
 				<StackPanel>
 					<TextBlock x:Name="SetPathsTitle" Style="{StaticResource SectionTitle}"/>

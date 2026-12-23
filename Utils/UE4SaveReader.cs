@@ -18,12 +18,14 @@ namespace ETBTool.Utils
         public List<UE4SaveEntry> Entries { get; } = new();
         public bool IsLoaded { get; private set; }
         public string FilePath { get; private set; } = "";
+        public string CurrentLevelKey { get; private set; } = "";
         public string LastError { get; private set; } = "";
 
         public bool Load(string path)
         {
             Entries.Clear();
             IsLoaded = false;
+            CurrentLevelKey = "";
             LastError = "";
             FilePath = path;
             try
@@ -49,7 +51,8 @@ namespace ETBTool.Utils
                     string name = ReadString(reader, stream.Length);
                     if (name == "None")
                     {
-                        if (!found) throw new InvalidDataException("SaveDisplayNamesLookup is absent.");
+                        // 普通多人存档没有 SaveDisplayNamesLookup，只有 MAINSAVE 有；
+                        // 不能用它作为“是否为有效存档”的必要条件（否则读不到 CurrentLevel）。
                         Entries.AddRange(entries);
                         IsLoaded = true;
                         return true;
@@ -89,6 +92,10 @@ namespace ETBTool.Utils
                     if (hasGuid == 1) Skip(reader, 16);
                     long end = checked(stream.Position + size);
                     if (end > stream.Length) throw new EndOfStreamException();
+                    if (name == "CurrentLevel" && type == "NameProperty")
+                    {
+                        CurrentLevelKey = ReadString(reader, end);
+                    }
                     if (name == "SaveDisplayNamesLookup")
                     {
                         if (type != "MapProperty" || keyType != "StrProperty" || valueType != "StrProperty" || found)

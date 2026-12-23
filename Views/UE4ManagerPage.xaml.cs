@@ -20,7 +20,12 @@ namespace ETBTool.Views
         private string _rootDir = "", _currentDir = "";
         private string[] _dirs = Array.Empty<string>(), _files = Array.Empty<string>();
 
-        public UE4ManagerPage() { InitializeComponent(); LanguageManager.LanguageChanged += RefreshText; _rootDir = GamePaths.UE4Path; PathBox.Text = _rootDir; NavigateTo(_rootDir); RefreshText(); }
+        public UE4ManagerPage() { InitializeComponent();
+            AllowDrop = true;
+            // 子控件可能先处理拖拽事件，使用 handledEventsToo 保证页面仍能收到 ZIP 拖放
+            AddHandler(DragDrop.DragOverEvent, new DragEventHandler(UE4_DragOver), true);
+            AddHandler(DragDrop.DropEvent, new DragEventHandler(UE4_Drop), true);
+            LanguageManager.LanguageChanged += RefreshText; _rootDir = GamePaths.UE4Path; PathBox.Text = _rootDir; NavigateTo(_rootDir); RefreshText(); }
 
         private void RefreshText()
         {
@@ -58,6 +63,30 @@ namespace ETBTool.Views
 
         private void GoUp(object s, RoutedEventArgs e) { var p = Directory.GetParent(_currentDir); if (p != null && _currentDir != _rootDir) NavigateTo(p.FullName); }
 
+        private void UE4_DragOver(object sender, DragEventArgs e)
+        {
+            var ok = false;
+            if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+                ok = paths.Any(ArchiveHelper.IsArchive);
+            e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void UE4_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+            var archives = paths.Where(ArchiveHelper.IsArchive).ToArray();
+            if (archives.Length == 0) return;
+            try
+            {
+                foreach (var archive in archives) ArchiveHelper.ExtractToDirectory(archive, _currentDir);
+                LoadItems();
+                Toast.Show(LanguageManager.MsgImportMod(archives.Length), ToastType.Success);
+            }
+            catch (Exception ex) { Toast.Show(ex.Message, ToastType.Error); }
+        }
+
         private void OpenRoot(object s, RoutedEventArgs e)
         {
             ExternalLauncher.OpenFolder(_rootDir);
@@ -67,8 +96,24 @@ namespace ETBTool.Views
         private void Refresh(object s, RoutedEventArgs e) { LoadItems(); Toast.Show(LanguageManager.MsgRefreshed, ToastType.Info); }
         private void Import(object s, RoutedEventArgs e)
         {
-            var dlg = new OpenFileDialog { Title = LanguageManager.BtnImport, Multiselect = true, Filter = "All|*.*" }; if (dlg.ShowDialog() != true) return;
-            try { foreach (var f in dlg.FileNames) File.Copy(f, Path.Combine(_currentDir, Path.GetFileName(f)), true); LoadItems(); Toast.Show(LanguageManager.MsgImportMod(dlg.FileNames.Length), ToastType.Success); } catch (Exception ex) { Toast.Show(ex.Message, ToastType.Error); }
+            var dlg = new OpenFileDialog
+            {
+                Title = LanguageManager.BtnImport,
+                Multiselect = true,
+                Filter = ArchiveHelper.DialogFilter
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                foreach (var f in dlg.FileNames)
+                {
+                    if (!ArchiveHelper.IsArchive(f)) continue;
+                    ArchiveHelper.ExtractToDirectory(f, _currentDir);
+                }
+                LoadItems();
+                Toast.Show(LanguageManager.MsgImportMod(dlg.FileNames.Length), ToastType.Success);
+            }
+            catch (Exception ex) { Toast.Show(ex.Message, ToastType.Error); }
         }
 
         private void DelSel(object s, RoutedEventArgs e)

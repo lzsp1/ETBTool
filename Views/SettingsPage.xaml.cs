@@ -18,8 +18,15 @@ namespace ETBTool.Views
         private static readonly string[] PresetColors =
         {
             "#6C5CE7","#7C4DFF","#FF6B6B","#00F5D4","#E74C3C","#3498DB",
-            "#2ECC71","#F39C12","#9B59B6","#1ABC9C","#E67E22","#FF006E",
-            "#00B894","#6AB04C","#FD79A8","#0984E3","#00CEC9","#FDCB6E"
+            "#2ECC71","#E6A23C","#9B59B6","#1ABC9C","#E67E22","#FF006E",
+            "#00B894","#6AB04C","#FD79A8","#0984E3","#00CEC9"
+        };
+
+        // 悬浮高光色用 Argb 后台构造，避免低透明度 Hex 解析崩溃
+        private static readonly (byte A, byte R, byte G, byte B)[] HoverPresetColors =
+        {
+            (20, 255, 255, 255), (38, 255, 255, 255), (26, 0, 0, 0), (20, 0, 0, 0),
+            (26, 91, 141, 239), (26, 124, 77, 255), (26, 0, 245, 212), (26, 155, 89, 182)
         };
 
         private bool _refreshingText = true;
@@ -43,13 +50,18 @@ namespace ETBTool.Views
 
             StyleList.Items.Clear();
             foreach (var n in LanguageManager.ThemeNames) StyleList.Items.Add(n);
-            StyleList.SelectedIndex = (int)ThemeManager.Instance.CurrentStyle;
+            StyleList.SelectedIndex = ThemeManager.Instance.StyleIndex;
 
             ModeList.Items.Clear();
             foreach (var n in LanguageManager.ModeNames) ModeList.Items.Add(n);
             ModeList.SelectedIndex = (int)ThemeManager.Instance.CurrentMode;
 
+
             LoadSwatches();
+            LoadHoverSwatches();
+            _refreshingText = true;
+            ChkTranslation.IsChecked = ModTranslationSettings.Enabled;
+            _refreshingText = false;
             RefreshText();
         }
 
@@ -82,10 +94,18 @@ namespace ETBTool.Views
             HexLabel.Text = LanguageManager.SetHexLabel;
             BtnApplyHex.Content = LanguageManager.BtnApply;
             BtnResetAccent.Content = LanguageManager.BtnReset;
+            SetHoverTitle.Text = LanguageManager.IsChinese ? "悬浮高光色" : "Hover highlight";
+            SetHoverDesc.Text = LanguageManager.IsChinese ? "鼠标悬浮时的通透高亮底色，与强调色独立保存。" : "Translucent hover highlight color, saved independently of the accent color.";
+            HoverHexLabel.Text = LanguageManager.SetHexLabel;
+            BtnApplyHover.Content = LanguageManager.BtnApply;
+            BtnResetHover.Content = LanguageManager.BtnReset;
             SetBgTitle.Text = LanguageManager.SetBg;
             SetBgDesc.Text = LanguageManager.SetBgDesc;
             BtnChooseBg.Content = LanguageManager.BtnChooseImg;
             BtnClearBg.Content = LanguageManager.BtnClearBg;
+            TranslationTitle.Text = LanguageManager.IsChinese ? "Mod 翻译" : "Mod translations";
+            ChkTranslation.Content = LanguageManager.IsChinese ? "启用网站 Mod 翻译" : "Enable website mod translations";
+            TranslationHint.Text = LanguageManager.IsChinese ? "关闭后 Mod 管理显示原始文件名，不再向网站请求翻译。" : "When disabled, Mod Manager shows original file names and will not request translations.";
             SetPathsTitle.Text = LanguageManager.SetPaths;
             LblSave.Text = LanguageManager.SetSaveLabel;
             LblCrash.Text = LanguageManager.SetCrashLabel;
@@ -168,7 +188,17 @@ namespace ETBTool.Views
             if (dialog.ShowDialog() == true) await _music.ImportAsync(dialog.FileName);
         }
 
-        private void ToggleMusic(object sender, RoutedEventArgs e) => _music.TogglePlayback();
+        private void TranslationToggled(object s, RoutedEventArgs e)
+    {
+        if (_refreshingText) return;
+        bool enabled = ChkTranslation.IsChecked == true;
+        ModTranslationSettings.SetEnabled(enabled);
+        Toast.Show(LanguageManager.IsChinese
+            ? (enabled ? "已启用 Mod 翻译" : "已关闭 Mod 翻译")
+            : (enabled ? "Mod translations enabled" : "Mod translations disabled"), ToastType.Success);
+    }
+
+    private void ToggleMusic(object sender, RoutedEventArgs e) => _music.TogglePlayback();
         private void ClearMusic(object sender, RoutedEventArgs e) => _music.Clear();
 
         private void MusicVolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -188,7 +218,7 @@ namespace ETBTool.Views
                     Width = 32,
                     Height = 32,
                     CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)),
+                    Background = SafeBrush(c),
                     Margin = new Thickness(0, 0, 8, 8),
                     Cursor = System.Windows.Input.Cursors.Hand,
                     Tag = c,
@@ -205,6 +235,58 @@ namespace ETBTool.Views
             }
         }
 
+        private void LoadHoverSwatches()
+        {
+            HoverColorSwatches.Children.Clear();
+            foreach (var (a, r, g, b) in HoverPresetColors)
+            {
+                var swatch = new Border
+                {
+                    Width = 32,
+                    Height = 32,
+                    CornerRadius = new CornerRadius(8),
+                    Background = new SolidColorBrush(Color.FromArgb(a, r, g, b)),
+                    Margin = new Thickness(0, 0, 8, 8),
+                    Cursor = System.Windows.Input.Cursors.Hand,
+                    Tag = $"#{a:X2}{r:X2}{g:X2}{b:X2}",
+                    BorderThickness = new Thickness(1),
+                    BorderBrush = new SolidColorBrush(Colors.Gray)
+                };
+                var hex = $"#{a:X2}{r:X2}{g:X2}{b:X2}";
+                swatch.MouseLeftButtonDown += (_, _) =>
+                {
+                    ThemeManager.Instance.SetHoverColor(hex);
+                    HoverHexInput.Text = hex;
+                    Toast.Show(LanguageManager.MsgAccentChanged, ToastType.Success);
+                };
+                HoverColorSwatches.Children.Add(swatch);
+            }
+        }
+
+        private void ApplyHoverHex(object s, RoutedEventArgs e)
+        {
+            var hex = HoverHexInput.Text.Trim();
+            if (string.IsNullOrEmpty(hex)) return;
+            if (ColorUtil.TryParse(hex, out _))
+            {
+                ThemeManager.Instance.SetHoverColor(hex);
+                Toast.Show(LanguageManager.MsgAccentChanged, ToastType.Success);
+            }
+            else Toast.Show(LanguageManager.MsgHexError, ToastType.Error);
+        }
+
+        private void ResetHover(object s, RoutedEventArgs e)
+        {
+            ThemeManager.Instance.SetHoverColor(null);
+            HoverHexInput.Text = "";
+            Toast.Show(LanguageManager.MsgAccentReset, ToastType.Success);
+        }
+
+        private static SolidColorBrush SafeBrush(string hex)
+        {
+            return ColorUtil.BrushOr(hex, Color.FromRgb(91, 141, 239));
+        }
+
         private void Lang_Changed(object s, SelectionChangedEventArgs e)
         {
             if (_refreshingText || LangList.SelectedIndex < 0) return;
@@ -214,7 +296,10 @@ namespace ETBTool.Views
         private void Style_Changed(object s, SelectionChangedEventArgs e)
         {
             if (_refreshingText || StyleList.SelectedIndex < 0) return;
-            ThemeManager.Instance.CurrentStyle = (AppThemeStyle)StyleList.SelectedIndex;
+            var style = ThemeManager.AvailableStyles[StyleList.SelectedIndex];
+            // 液态玻璃始终使用实时桌面（忽略背景图）；极简留白才渲染已保存的背景图
+            ThemeManager.Instance.CurrentStyle = style;
+            BgPathText.Text = ThemeManager.Instance.BackgroundImagePath ?? LanguageManager.SetBgNone;
             Toast.Show(LanguageManager.MsgStyleChanged(
                 LanguageManager.ThemeNames[StyleList.SelectedIndex]), ToastType.Success);
         }
@@ -231,13 +316,12 @@ namespace ETBTool.Views
         {
             var hex = HexInput.Text.Trim();
             if (string.IsNullOrEmpty(hex)) return;
-            try
+            if (ColorUtil.TryParse(hex, out _))
             {
-                ColorConverter.ConvertFromString(hex);
                 ThemeManager.Instance.SetCustomAccent(hex);
                 Toast.Show(LanguageManager.MsgAccentChanged, ToastType.Success);
             }
-            catch { Toast.Show(LanguageManager.MsgHexError, ToastType.Error); }
+            else Toast.Show(LanguageManager.MsgHexError, ToastType.Error);
         }
 
         private void ResetAccent(object s, RoutedEventArgs e)
@@ -252,11 +336,17 @@ namespace ETBTool.Views
             var dlg = new OpenFileDialog
             {
                 Title = LanguageManager.SetBg,
-                Filter = "Image|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All|*.*"
+                Filter = "图片或 MP4 动图|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.mp4|图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif|MP4 视频|*.mp4|All|*.*"
             };
             if (dlg.ShowDialog() == true)
             {
                 ThemeManager.Instance.SetCustomBgImage(dlg.FileName);
+                if (ThemeManager.Instance.IsBackgroundVideo)
+                {
+                    _refreshingText = true;
+                    StyleList.SelectedIndex = ThemeManager.Instance.StyleIndex;
+                    _refreshingText = false;
+                }
                 BgPathText.Text = dlg.FileName;
                 Toast.Show(LanguageManager.MsgBgSet, ToastType.Success);
             }
@@ -265,6 +355,7 @@ namespace ETBTool.Views
         private void ClearBg(object s, RoutedEventArgs e)
         {
             ThemeManager.Instance.SetCustomBgImage(null);
+            ThemeManager.Instance.ApplyTheme();
             BgPathText.Text = LanguageManager.SetBgNone;
             Toast.Show(LanguageManager.MsgBgClear, ToastType.Success);
         }

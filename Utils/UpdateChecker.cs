@@ -25,6 +25,7 @@ namespace ETBTool.Utils
         [JsonPropertyName("changelog")] public string changelog { get; set; } = "";
         [JsonPropertyName("force_update")] public bool forceUpdate { get; set; }
         [JsonPropertyName("url")] public string downloadUrl { get; set; } = "";
+        [JsonPropertyName("local_url")] public string localDownloadUrl { get; set; } = "";
         [JsonPropertyName("file_name")] public string fileName { get; set; } = "";
         [JsonPropertyName("file_size")] public long fileSize { get; set; }
         [JsonPropertyName("file_etag")] public string fileEtag { get; set; } = "";
@@ -155,14 +156,18 @@ namespace ETBTool.Utils
 
         internal static void ValidateDownloadMetadata(UpdateResult update)
         {
-            if (!Uri.TryCreate(update.downloadUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
+            static bool ValidHttps(string url) =>
+                Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(uri.UserInfo);
+            if (!ValidHttps(update.downloadUrl) && !ValidHttps(update.localDownloadUrl))
                 throw new InvalidDataException("服务器未返回有效的 HTTPS 更新下载地址。");
-            if (!Path.GetExtension(update.fileName).Equals(".zip", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("更新文件必须是 ZIP 压缩包。");
-            if (update.fileSize <= 0 || update.fileSize > MaximumPackageSize)
+            if (string.IsNullOrWhiteSpace(update.fileName))
+                update.fileName = "ETBTool-Setup.exe";
+            var ext = Path.GetExtension(update.fileName);
+            if (!ext.Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("更新文件必须是新的 EXE 安装包；本版本不再支持 ZIP 压缩包更新。");
+            if (update.fileSize > MaximumPackageSize)
                 throw new InvalidDataException("更新包大小无效。");
-            if (!Regex.IsMatch(update.fileEtag.Trim('"'), "^[a-fA-F0-9]{32}$", RegexOptions.CultureInvariant))
-                throw new InvalidDataException("服务器未提供有效的更新文件 MD5 校验值。");
+            // 旧版本发布记录可能没有 size/etag；允许缺省，下载时按实际响应校验。
         }
 
         /// <summary>更新包下载失败时，判断是否为风控导致的 404。</summary>
@@ -196,17 +201,18 @@ namespace ETBTool.Utils
         /// <summary>用用户自己下载好的更新包完成安装。</summary>
         public static async Task InstallFromPackageAsync(string packagePath, UpdateResult update, CancellationToken ct = default)
         {
-            if (!File.Exists(packagePath)) throw new FileNotFoundException("找不到选择的更新包。", packagePath);
-            if (!string.Equals(Path.GetExtension(packagePath), ".zip", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("更新包必须是 ZIP 文件。");
+            if (!File.Exists(packagePath)) throw new FileNotFoundException("找不到选择的更新安装包。", packagePath);
+            if (!string.Equals(Path.GetExtension(packagePath), ".exe", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("更新安装包必须是新的 EXE 安装程序；本版本不再支持 ZIP 压缩包。");
             var packageDir = Path.Combine(GamePaths.AppConfigPath, "updates", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(packageDir);
-            var localCopy = Path.Combine(packageDir, "package.zip");
-            Logger.Log($"开始安装本地更新包：{packagePath}（{new FileInfo(packagePath).Length} 字节）");
+            var localCopy = Path.Combine(packageDir, "ETBTool-Setup.exe");
+            Logger.Log($"开始运行本地更新安装包：{packagePath}（{new FileInfo(packagePath).Length} 字节）");
+            if (!string.IsNullOrWhiteSpace(update.fileEtag)) VerifyMd5(packagePath, update.fileEtag);
             File.Copy(packagePath, localCopy, true);
-            var manifest = await Task.Run(() => PreparePackage(localCopy, Path.Combine(packageDir, "stage"), update, ct), ct);
             ct.ThrowIfCancellationRequested();
-            await LaunchInstallerAsync(packageDir, AppContext.BaseDirectory, manifest, ct);
+            RunInstaller(localCopy, packageDir);
+            await Task.CompletedTask;
         }
 
         public static async Task DownloadAndInstallAsync(UpdateResult update, IProgress<DownloadProgress>? progress = null, CancellationToken ct = default)
@@ -214,35 +220,84 @@ namespace ETBTool.Utils
             ValidateDownloadMetadata(update);
             var packageDir = Path.Combine(GamePaths.AppConfigPath, "updates", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(packageDir);
-            var packagePath = Path.Combine(packageDir, "package.zip");
-            using var req = new HttpRequestMessage(HttpMethod.Get, update.downloadUrl);
+            var packagePath = Path.Combine(packageDir, "ETBTool-Setup.exe");
+
+            Exception? primaryError = null;
+            try
+            {
+                await DownloadReleaseAsync(update.downloadUrl, packagePath, update, progress, ct);
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is InvalidDataException || ex is IOException)
+            {
+                primaryError = ex;
+                Logger.Log($"主下载地址失败，尝试服务器本地下载：{ex.Message}");
+                if (File.Exists(packagePath)) try { File.Delete(packagePath); } catch { }
+            }
+
+            if (!File.Exists(packagePath) && !string.IsNullOrWhiteSpace(update.localDownloadUrl))
+            {
+                await DownloadReleaseAsync(update.localDownloadUrl, packagePath, update, progress, ct);
+            }
+            if (!File.Exists(packagePath)) throw primaryError ?? new InvalidDataException("更新包下载失败。");
+
+            ct.ThrowIfCancellationRequested();
+            progress?.Report(new DownloadProgress { Percent = -1, StatusText = "正在校验更新包..." });
+            if (!string.IsNullOrWhiteSpace(update.fileEtag)) VerifyMd5(packagePath, update.fileEtag);
+
+            progress?.Report(new DownloadProgress { Percent = 100, StatusText = "正在启动安装程序…" });
+            RunInstaller(packagePath, packageDir);
+            await Task.CompletedTask;
+        }
+
+        private static void RunInstaller(string packagePath, string workingDir)
+        {
+            // 新版本只发布安装包：下载完成后直接运行安装程序；不再解压 ZIP / 替换文件。
+            // 显式把当前运行目录传给安装器：旧框架升级到新框架、便携运行和自定义安装目录都能覆盖正确的位置。
+            var psi = new ProcessStartInfo(packagePath)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = workingDir,
+                Arguments = "--dir=\"" + AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar) + "\""
+            };
+            if (Process.Start(psi) == null)
+                throw new InvalidOperationException("无法启动更新安装程序。");
+        }
+
+        private static async Task DownloadReleaseAsync(string url, string path, UpdateResult update, IProgress<DownloadProgress>? progress, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(url)) throw new InvalidDataException("下载地址为空。");
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
             using var response = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
             if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
                 throw new InvalidDataException("更新下载不能重定向到非 HTTPS 地址。");
-            if (response.Content.Headers.ContentLength is long length && length != update.fileSize)
+            if (update.fileSize > 0 && response.Content.Headers.ContentLength is long length && length != update.fileSize)
                 throw new InvalidDataException("更新包大小与服务器记录不符，请重新检查更新。");
-            await using (var input = await response.Content.ReadAsStreamAsync(ct))
-            await using (var output = new FileStream(packagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+            await using var input = await response.Content.ReadAsStreamAsync(ct);
+            await using var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+            var buffer = new byte[81920]; long received = 0; int read; var last = DateTime.UtcNow;
+            while ((read = await input.ReadAsync(buffer, ct)) > 0)
             {
-                var buffer = new byte[81920]; long received = 0; int read; var last = DateTime.UtcNow;
-                while ((read = await input.ReadAsync(buffer, ct)) > 0)
+                received += read;
+                if (update.fileSize > 0 && received > update.fileSize) throw new InvalidDataException("更新下载超出预期大小。");
+                await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                if ((DateTime.UtcNow - last).TotalMilliseconds >= 150)
                 {
-                    received += read;
-                    if (received > update.fileSize) throw new InvalidDataException("更新下载超出预期大小。");
-                    await output.WriteAsync(buffer.AsMemory(0, read), ct);
-                    if ((DateTime.UtcNow - last).TotalMilliseconds >= 150)
-                    {
-                        last = DateTime.UtcNow;
-                        progress?.Report(new DownloadProgress { Percent = received * 100f / update.fileSize, BytesReceived = received, TotalBytes = update.fileSize, StatusText = FormatBytes(received) });
-                    }
+                    last = DateTime.UtcNow;
+                    progress?.Report(new DownloadProgress { Percent = update.fileSize > 0 ? received * 100f / update.fileSize : -1, BytesReceived = received, TotalBytes = update.fileSize, StatusText = FormatBytes(received) });
                 }
             }
-            ct.ThrowIfCancellationRequested();
-            progress?.Report(new DownloadProgress { Percent = -1, StatusText = "正在校验更新包..." });
-            var manifest = await Task.Run(() => PreparePackage(packagePath, Path.Combine(packageDir, "stage"), update, ct), ct);
-            ct.ThrowIfCancellationRequested();
-            await LaunchInstallerAsync(packageDir, AppContext.BaseDirectory, manifest, ct);
+            if (update.fileSize > 0 && received != update.fileSize) throw new InvalidDataException("更新包大小与服务器记录不符。");
+            if (update.fileSize <= 0) update.fileSize = received;
+        }
+
+        private static void VerifyMd5(string path, string expected)
+        {
+            using var stream = File.OpenRead(path);
+            var hash = MD5.HashData(stream);
+            var actual = Convert.ToHexString(hash).ToLowerInvariant();
+            if (!string.Equals(actual, expected.Trim('"').ToLowerInvariant(), StringComparison.Ordinal))
+                throw new InvalidDataException("更新包校验失败。");
         }
 
         internal sealed class StagedFile

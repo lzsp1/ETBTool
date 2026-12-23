@@ -24,6 +24,8 @@ namespace ETBTool.Views
             FeatureList.Text = LanguageManager.AboutFeatureList;
             LblLicense.Text = LanguageManager.AboutLicense;
             LicenseText.Text = LanguageManager.AboutLicenseText;
+            CreditText.Text = LanguageManager.AboutSaveManagerCredit;
+            BtnSaveManager.Content = LanguageManager.BtnSaveManager;
             BtnConfig.Content = LanguageManager.BtnConfig;
             BtnConfig.ToolTip = GamePaths.AppConfigPath;
             BtnWebsite.Content = LanguageManager.BtnWebsite;
@@ -39,6 +41,11 @@ namespace ETBTool.Views
         private void Web_Click(object s, RoutedEventArgs e)
         {
             ExternalLauncher.OpenWebsite(GamePaths.OfficialWebsite);
+        }
+
+        private void SaveManager_Click(object s, RoutedEventArgs e)
+        {
+            ExternalLauncher.OpenWebsite("https://github.com/Eververdants/ETBSaveManager");
         }
 
         private void Guide_Click(object s, RoutedEventArgs e)

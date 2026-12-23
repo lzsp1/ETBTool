@@ -24,43 +24,49 @@
 			<Border Style="{StaticResource Card}">
 				<StackPanel>
 					<TextBlock x:Name="LblList" Style="{StaticResource SectionTitle}"/>
-					<Grid Margin="0,0,0,4">
+					<Grid Margin="14,0,14,4">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="80"/>
 							<ColumnDefinition Width="*"/>
-							<ColumnDefinition Width="120"/>
-							<ColumnDefinition Width="160"/>
+							<ColumnDefinition Width="220"/>
+							<ColumnDefinition Width="90"/>
+							<ColumnDefinition Width="145"/>
 						</Grid.ColumnDefinitions>
 						<TextBlock x:Name="HDiff" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
 						<TextBlock x:Name="HName" Grid.Column="1" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
-						<TextBlock x:Name="HSize" Grid.Column="2" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
-						<TextBlock x:Name="HMod"  Grid.Column="3" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
+						<TextBlock x:Name="HLevel" Grid.Column="2" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
+						<TextBlock x:Name="HSize" Grid.Column="3" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
+						<TextBlock x:Name="HMod"  Grid.Column="4" FontWeight="SemiBold" Style="{StaticResource ListSecondaryText}"/>
 					</Grid>
 					<Border Height="1" Background="{DynamicResource BorderColor}" Margin="0,0,0,4"/>
 					<TextBlock x:Name="EmptyState" Text="没有存档文件" Style="{StaticResource MutedText}" Margin="4,12" TextWrapping="Wrap"/>
-					<ListBox x:Name="FileListBox" Height="280" Margin="0,0,0,12" SelectionMode="Extended" MouseDoubleClick="Item_DblClick" ItemContainerStyle="{StaticResource TableListBoxItem}">
+					<ListBox x:Name="FileListBox" Height="280" Margin="0,0,0,12" SelectionMode="Extended" ItemContainerStyle="{StaticResource TableListBoxItem}">
 						<ListBox.ItemTemplate>
 							<DataTemplate>
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition Width="80"/>
 										<ColumnDefinition Width="*"/>
-										<ColumnDefinition Width="120"/>
-										<ColumnDefinition Width="160"/>
+										<ColumnDefinition Width="220"/>
+										<ColumnDefinition Width="90"/>
+										<ColumnDefinition Width="145"/>
 									</Grid.ColumnDefinitions>
 									<Border CornerRadius="4" Padding="6,2" Margin="0,0,10,0" HorizontalAlignment="Left" Background="{Binding DiffColor}">
 										<TextBlock Text="{Binding Difficulty}" FontSize="11" Foreground="White" FontWeight="SemiBold"/>
 									</Border>
 									<TextBlock Grid.Column="1" Text="{Binding DisplayName}" Style="{StaticResource ListPrimaryText}"/>
-									<TextBlock Grid.Column="2" Text="{Binding Size}" Style="{StaticResource ListSecondaryText}"/>
-									<TextBlock Grid.Column="3" Text="{Binding Modified}" Style="{StaticResource ListSecondaryText}"/>
+									<TextBlock Grid.Column="2" Text="{Binding LevelDisplay}" Style="{StaticResource ListSecondaryText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LevelDisplay}"/>
+									<TextBlock Grid.Column="3" Text="{Binding Size}" Style="{StaticResource ListSecondaryText}"/>
+									<TextBlock Grid.Column="4" Text="{Binding Modified}" Style="{StaticResource ListSecondaryText}"/>
 								</Grid>
 							</DataTemplate>
 						</ListBox.ItemTemplate>
 					</ListBox>
 					<WrapPanel>
+						<Button x:Name="BtnCreate" Style="{StaticResource AccentButton}" Click="Create" Margin="0,0,8,0"/>
 						<Button x:Name="BtnRefresh" Style="{StaticResource AccentButton}" Click="Refresh" Margin="0,0,8,0"/>
-						<Button x:Name="BtnEdit" Style="{StaticResource BaseButton}" Click="Edit" Margin="0,0,8,0"/>
+						<Button x:Name="BtnLevel" Style="{StaticResource AccentButton}" Click="SetLevel" Margin="0,0,8,0"/>
+						<Button x:Name="BtnPlayers" Style="{StaticResource AccentButton}" Click="Players_Click" Margin="0,0,8,0"/>
 						<Button x:Name="BtnDel" Style="{StaticResource DangerButton}" Click="Delete" Margin="0,0,8,0"/>
 						<Button x:Name="BtnClear" Style="{StaticResource DangerButton}" Click="ClearAll"/>
 					</WrapPanel>

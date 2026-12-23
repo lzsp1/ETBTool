@@ -69,6 +69,9 @@ namespace ETBTool.Views
                 Logger.Log("ModManagerPage: InitializeComponent OK");
 
                 ModListBox.ItemsSource = _entries;
+            AllowDrop = true;
+            DragOver += ModManager_DragOver;
+            Drop += ModManager_Drop;
                 Logger.Log("ModManagerPage: ItemsSource OK");
 
                 LanguageManager.LanguageChanged += RefreshText;
@@ -184,7 +187,6 @@ namespace ETBTool.Views
                 if (HMod != null) HMod.Text = LanguageManager.ModMgrHMod;
                 if (BtnUp != null) BtnUp.Content = LanguageManager.ModMgrUp;
                 if (BtnRefresh != null) BtnRefresh.Content = LanguageManager.ModMgrRefresh;
-        if (BtnSubmitName != null) BtnSubmitName.Content = LanguageManager.IsChinese ? "提交 Mod 名称" : "Submit mod name";
                 if (BtnImport != null) BtnImport.Content = LanguageManager.ModMgrImport;
                 if (BtnPack != null) BtnPack.Content = LanguageManager.ModMgrPack;
             if (BtnTranslationSubmit != null) BtnTranslationSubmit.Content = LanguageManager.IsChinese ? "MOD 翻译提交" : "Submit mod translation";
@@ -390,19 +392,48 @@ namespace ETBTool.Views
 
         private async void Import(object s, RoutedEventArgs e)
         {
+            var dlg = new OpenFileDialog { Filter = "压缩包|*.zip;*.rar;*.7z;*.tar;*.gz;*.tgz;*.bz2;*.tbz;*.xz;*.txz|PAK 文件|*.pak|所有文件|*.*", Multiselect = true };
+            if (dlg.ShowDialog() != true) return;
+            await ImportPathsAsync(dlg.FileNames);
+        }
+
+        private static bool IsSupportedImport(string path)
+        {
+            if (!File.Exists(path)) return false;
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            return ArchiveHelper.IsArchive(path) || ext == ".pak";
+        }
+
+        private void ModManager_DragOver(object sender, DragEventArgs e)
+        {
+            var ok = false;
+            if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+                ok = paths.Any(IsSupportedImport);
+            e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private async void ModManager_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+                await ImportPathsAsync(paths);
+        }
+
+        /// <summary>导入文件或文件夹（拖拽与按钮共用）。ZIP 自动解压，文件夹递归复制。</summary>
+        private async Task ImportPathsAsync(IEnumerable<string> paths)
+        {
             try
             {
-                var dlg = new OpenFileDialog { Filter = "ZIP|*.zip|PAK|*.pak|All|*.*", Multiselect = true };
-                if (dlg.ShowDialog() != true) return;
-                foreach (var file in dlg.FileNames)
+                foreach (var path in paths)
                 {
-                    var ext = Path.GetExtension(file).ToLower();
-                    if (ext == ".zip") ZipFile.ExtractToDirectory(file, _currentDir, true);
-                    else
+                    if (!IsSupportedImport(path)) continue;
+                    var ext = Path.GetExtension(path).ToLowerInvariant();
+                    if (ArchiveHelper.IsArchive(path)) ArchiveHelper.ExtractModArchive(path, GamePaths.ModPath ?? _currentDir, _currentDir, false, out _);
+                    else if (ext == ".pak")
                     {
-                        var dest = Path.Combine(_currentDir, Path.GetFileName(file));
-                        if (File.Exists(dest)) File.Delete(dest);
-                        File.Copy(file, dest);
+                        var dest = Path.Combine(_currentDir, Path.GetFileName(path));
+                        File.Copy(path, dest, true);
                     }
                 }
                 Toast.Show(LanguageManager.ModMgrImportSuccess, ToastType.Success);
@@ -413,6 +444,8 @@ namespace ETBTool.Views
                 ThemedDialog.Show(Window.GetWindow(this), LanguageManager.ModMgrImportFailed(ex.Message), LanguageManager.ModMgrImportTitle);
             }
         }
+
+
 
         private async void Pack(object s, RoutedEventArgs e)
         {
@@ -474,11 +507,6 @@ namespace ETBTool.Views
                 await LoadDirectoryAsync(_currentDir);
             }
             catch (Exception ex) { ThemedDialog.Show(Window.GetWindow(this), LanguageManager.ModMgrDeleteFailed(ex.Message), LanguageManager.ModMgrDeleteTitle); }
-        }
-
-        private void SubmitName(object s, RoutedEventArgs e)
-        {
-            ExternalLauncher.OpenWebsite("https://acnq9mbub8ek.feishu.cn/share/base/form/shrcnU6cBUdmrLjyKxltPlcwweg");
         }
 
         private async void Toggle(object s, RoutedEventArgs e)
